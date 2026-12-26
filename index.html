@@ -66,7 +66,7 @@
 <main id="main">
 
 <section class="hero" id="hero" aria-label="Welcome">
-  <!-- The hotel in layers, so the camera can move through the gates: sky, house, lamps, gates. The film plays over them -->
+  <!-- The hotel in layers, so the camera can move through the gates: sky, house, lamps, gates. It turns from day to evening and back -->
   <div class="stage" id="stage">
     <div class="cam" id="camSky" aria-hidden="true"><img class="sky" src="assets/scene-sky-day.webp" alt=""><img class="sky eve" src="assets/scene-sky-night.webp" alt=""></div>
     <div class="cam plate" id="camHouse" role="img" aria-label="The hotel seen through its open gates, with trees on the left and the hills behind">
@@ -74,8 +74,9 @@
       <div class="lamps"><i style="left:60.6%;top:23.7%;--s:1;--i:0"></i><i style="left:62.2%;top:26.7%;--s:1;--i:1"></i><i style="left:63.6%;top:29.3%;--s:1;--i:2"></i><i style="left:64.8%;top:31.6%;--s:1;--i:3"></i><i style="left:44.9%;top:63.8%;--s:1.7;--i:4"></i><i style="left:57.1%;top:63.8%;--s:1.7;--i:5"></i><i style="left:49.2%;top:46.2%;--s:1.5;--i:7"></i><i style="left:56.2%;top:44.4%;--s:1.3;--i:8"></i></div>
     </div>
     <div class="cam plate" id="camGates" aria-hidden="true"><picture><source media="(max-aspect-ratio:4/5)" srcset="assets/scene-gates-day-tall.webp"><img src="assets/scene-gates-day.webp" alt="" draggable="false"></picture><div class="eve"><picture><source media="(max-aspect-ratio:4/5)" srcset="assets/scene-gates-tall.webp"><img src="assets/scene-gates.webp" alt="" draggable="false"></picture></div></div>
-    <!-- The hotel's film. If it can't play, the evening view behind it stays on screen -->
-    <video class="film" id="film" muted autoplay loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
+    <span class="sun" aria-hidden="true"></span>
+    <!-- The hotel's film, on the other side of the gates. If it can't play, the hotel stays on screen -->
+    <video class="film" id="film" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
       <source src="assets/film-phone.mp4" type="video/mp4" media="(max-aspect-ratio:4/5)">
       <source src="assets/film.mp4" type="video/mp4">
     </video>

@@ -92,28 +92,41 @@
   for (const n of [dock, veil]) for (const t of ['wheel', 'touchmove']) n.addEventListener(t, e => e.preventDefault(), { passive: false });
   addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { setMenu(false); menu.focus(); } });
 
-  // The first screen: evening falls when the page opens, then the hotel's film plays over it
-  const film = $('film');
-  let wanted = !still, inView = true, ready = still;
-  const label = () => { $('filmToggle').textContent = film.paused ? 'Play film' : 'Pause film'; };
-  // If the film can't be shown, the evening view stays and the button goes away
-  const noFilm = () => { document.documentElement.classList.remove('playing'); $('filmToggle').hidden = true; };
-  const run = () => {
-    if (!ready || !wanted || !inView || document.hidden) return;
-    document.documentElement.classList.add('playing');
-    film.play().catch(e => e.name === 'NotSupportedError' ? noFilm() : label());
+  // The first screen turns slowly from day to evening and back
+  const scene = $('stage');
+  let changing = 0;
+  const change = () => {
+    scene.classList.toggle('evening');
+    clearTimeout(changing);
+    changing = setTimeout(change, 10500);
   };
-  film.removeAttribute('autoplay');
-  film.pause();
+
+  // The hotel's film starts once the visitor has scrolled through the gates
+  const film = $('film');
+  let wanted = true, inside = false, onScreen = true;
+  const label = () => { $('filmToggle').textContent = film.paused ? 'Play film' : 'Pause film'; };
+  // If the film can't be shown, the hotel stays on screen and the button goes away
+  const noFilm = () => { film.hidden = $('filmToggle').hidden = true; };
+  const roll = () => {
+    if (inside && onScreen && wanted && !document.hidden) film.play().catch(e => e.name === 'NotSupportedError' ? noFilm() : label());
+    else film.pause();
+  };
+  const enter = now => {
+    if (now === inside) return;
+    inside = now;
+    // the film loops with a dissolve, so the first showing begins just after it
+    if (now && !film.currentTime) film.currentTime = 1;
+    roll();
+  };
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; roll(); }).observe($('hero'));
   film.muted = true;
   ['playing', 'pause'].forEach(e => film.addEventListener(e, label));
-  document.addEventListener('visibilitychange', () => document.hidden ? film.pause() : run());
-  // Some browsers hold a film back until the first touch, click or key
-  ['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, ev => { if (film.paused && ev.target !== $('filmToggle')) run(); }, { passive: true }));
-  $('filmToggle').addEventListener('click', () => { wanted = film.paused; wanted ? run() : film.pause(); });
-  new IntersectionObserver(([e]) => { inView = e.isIntersecting; inView ? run() : film.pause(); }).observe($('hero'));
   film.addEventListener('error', noFilm);
   film.lastElementChild.addEventListener('error', noFilm);
+  document.addEventListener('visibilitychange', roll);
+  // Some browsers hold a film back until the first touch, click or key
+  ['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, ev => { if (inside && film.paused && ev.target !== $('filmToggle')) roll(); }, { passive: true }));
+  $('filmToggle').addEventListener('click', () => { wanted = film.paused; roll(); });
   label();
 
   // Rooms
@@ -298,21 +311,21 @@
     addEventListener('load', measure);
     // The first screen in layers. Each one grows at its own speed, so scrolling walks through the gates
     const camSky = $('camSky'), camHouse = $('camHouse'), camGates = $('camGates');
-    const motto = document.querySelector('.motto'), hello = document.querySelector('.hello'), corners = [document.querySelector('.now'), $('filmToggle')];
+    const motto = document.querySelector('.motto'), hello = document.querySelector('.hello'), clock = document.querySelector('.now');
     const walkIn = p => {
-      // The film clears first, then the camera sets off
-      film.style.opacity = 1 - clamp((p - 0.04) / 0.2);
-      const t = clamp((p - 0.1) / 0.9), g = Math.min(1, t * 1.5);
+      const t = clamp((p - 0.03) / 0.55), g = Math.min(1, t * 1.5), seen = clamp((p - 0.4) / 0.16), away = clamp(p / 0.12);
       camSky.style.transform = `scale(${1 + 0.1 * t})`;
       camHouse.style.transform = `scale(${(1 + 0.62 * t).toFixed(4)})`;
       camGates.style.transform = `scale(${(1 + 3.2 * g ** 1.6).toFixed(4)})`;
       camGates.style.opacity = 1 - clamp((g - 0.72) / 0.28);
-      hello.style.transform = `translateY(${(-60 * clamp(p / 0.2)).toFixed(1)}px)`;
-      hello.style.opacity = 1 - clamp(p / 0.18);
-      hello.style.visibility = p > 0.18 ? 'hidden' : '';
-      corners.forEach(n => { n.style.opacity = 1 - clamp(p / 0.18); n.style.pointerEvents = p > 0.18 ? 'none' : ''; });
-      motto.style.opacity = clamp((t - 0.5) / 0.22);
-      motto.style.transform = `translateY(${(1 - clamp((t - 0.5) / 0.3)) * 50}px)`;
+      hello.style.transform = `translateY(${(-60 * away).toFixed(1)}px)`;
+      hello.style.opacity = clock.style.opacity = 1 - away;
+      hello.style.visibility = away === 1 ? 'hidden' : '';
+      film.style.opacity = $('filmToggle').style.opacity = seen;
+      $('filmToggle').style.visibility = seen ? '' : 'hidden';
+      motto.style.opacity = clamp((p - 0.58) / 0.12);
+      motto.style.transform = `translateY(${(1 - clamp((p - 0.58) / 0.16)) * 50}px)`;
+      enter(p > 0.38);
     };
     let queued = false, lastT = -1;
     const frame = () => {
@@ -416,8 +429,8 @@
         };
         requestAnimationFrame(part);
       }
-      setTimeout(() => root.classList.add('evening'), still ? 0 : 900);
-      if (!still) setTimeout(() => { ready = true; run(); }, 3900);
+      if (still) scene.classList.add('evening');
+      else setTimeout(change, 2600);
       setTimeout(release, still ? 0 : 850);
       setTimeout(() => load.classList.add('done'), still ? 450 : 1800);
     };

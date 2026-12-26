@@ -17,13 +17,13 @@ These are free stock photos from Pexels (https://www.pexels.com/license/). They 
 
 ## The hotel's film
 
-`film.mp4` and `film-phone.mp4` (upright, for phones) play on the first screen. They are cut again from the hotel's own video, which is only 720p: nine of its shots were enlarged and sharpened, and given the same slow camera movement. To swap in a new film, keep the two file names (MP4, H.264).
+`film.mp4` and `film-phone.mp4` (upright, for phones) play full screen after the opening, once you scroll through the gates. They are cut again from the hotel's own video, which is only 720p: nine of its shots were enlarged and sharpened, and given the same slow camera movement. To swap in a new film, keep the two file names (MP4, H.264).
 
 ## The hotel's own photos
 
 All of these are shown as they were sent, only cropped, except the first screen.
 
-The first screen (`scene-*`) is made from the hotel's own entrance photo, taken by day. The evening light, the glow of the lamps and the dusk sky were added to it, and it was split into layers and enlarged so the camera can move through the gates. The small areas hidden behind the gates were filled in. Replace it with a real evening photo if the hotel has one.
+The first screen (`scene-*`) is made from the hotel's own entrance photo, taken by day. It turns between day and evening by itself. The evening light, the glow of the lamps and the dusk sky were added to it, and it was split into layers and enlarged so the camera can move through the gates. The small areas hidden behind the gates were filled in. Replace it with a real evening photo if the hotel has one.
 
 | File | Where it is used |
 |---|---|
