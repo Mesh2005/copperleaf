@@ -92,12 +92,29 @@
   for (const n of [dock, veil]) for (const t of ['wheel', 'touchmove']) n.addEventListener(t, e => e.preventDefault(), { passive: false });
   addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { setMenu(false); menu.focus(); } });
 
-  // The first screen: evening falls when the page opens, and a button brings the day back
-  const evening = on => {
-    root.classList.toggle('evening', on);
-    $('hourToggle').textContent = on ? 'See it by day' : 'See it by night';
+  // The first screen: evening falls when the page opens, then the hotel's film plays over it
+  const film = $('film');
+  let wanted = !still, inView = true;
+  const label = () => { $('filmToggle').textContent = film.paused ? 'Play film' : 'Pause film'; };
+  const run = () => {
+    if (!wanted || !inView || document.hidden) return;
+    document.documentElement.classList.add('playing');
+    film.play().catch(label);
   };
-  $('hourToggle').addEventListener('click', () => evening(!root.classList.contains('evening')));
+  film.removeAttribute('autoplay');
+  film.pause();
+  film.muted = true;
+  ['playing', 'pause'].forEach(e => film.addEventListener(e, label));
+  document.addEventListener('visibilitychange', () => document.hidden ? film.pause() : run());
+  // Some browsers hold a film back until the first touch, click or key
+  ['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, () => { if (film.paused && document.documentElement.classList.contains('playing')) run(); }, { passive: true }));
+  $('filmToggle').addEventListener('click', () => { wanted = film.paused; wanted ? run() : film.pause(); });
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) { if (document.documentElement.classList.contains('playing')) run(); } else film.pause(); }).observe($('hero'));
+  // If the film can't be shown, the evening view stays and the button goes away
+  const noFilm = () => { document.documentElement.classList.remove('playing'); $('filmToggle').hidden = true; };
+  film.addEventListener('error', noFilm);
+  film.lastElementChild.addEventListener('error', noFilm);
+  label();
 
   // Rooms
   const el = (tag, cls, text) => {
@@ -233,13 +250,12 @@
   const foot = $('footMark');
   let release = () => {};
   if (!still) {
-    document.querySelectorAll('h2, .giant span').forEach(words);
+    document.querySelectorAll('h2, .hello h1').forEach(words);
     const each = (sel, cls) => document.querySelectorAll(sel).forEach(n => {
       n.classList.add(cls);
       n.style.setProperty('--i', [...n.parentNode.children].indexOf(n) % 6);
     });
     each('.d-hall, .d-table', 'open');
-    document.querySelector('.huge').classList.add('up');
     each('.c-text p, .c-small, .room-side > p, .room-list, .roof-text p, .roof-night, .dining p, .d-plate, .kandy p, .kandy li, .tag, .hero-btn', 'lift');
     foot.classList.add('wait');
 
@@ -256,7 +272,6 @@
     const late = new IntersectionObserver(reveal, { rootMargin: '0px 0px -50% 0px' });
     const last = new IntersectionObserver(reveal);
     release = () => {
-      last.observe(document.querySelector('.huge'));
       $('hero').classList.add('in');
       document.querySelectorAll('.hero .rise, .hero .lift').forEach(n => n.classList.add('in'));
       document.querySelectorAll('.rise:not(.in), .open, .lift:not(.in), #footMark').forEach(n => (n.matches('.pass + section h2') ? late : seen).observe(n));
@@ -284,21 +299,21 @@
     addEventListener('load', measure);
     // The first screen in layers. Each one grows at its own speed, so scrolling walks through the gates
     const camSky = $('camSky'), camHouse = $('camHouse'), camGates = $('camGates');
-    const titleWords = document.querySelectorAll('.giant'), motto = document.querySelector('.motto'), heroFoot = document.querySelector('.hero-foot');
-    const walkIn = t => {
+    const motto = document.querySelector('.motto'), hello = document.querySelector('.hello'), corners = [document.querySelector('.now'), $('filmToggle')];
+    const walkIn = p => {
+      // The film clears first, then the camera sets off
+      film.style.opacity = 1 - clamp((p - 0.04) / 0.2);
+      const t = clamp((p - 0.1) / 0.9), g = Math.min(1, t * 1.5);
       camSky.style.transform = `scale(${1 + 0.1 * t})`;
       camHouse.style.transform = `scale(${(1 + 0.62 * t).toFixed(4)})`;
-      const g = Math.min(1, t * 1.5);
       camGates.style.transform = `scale(${(1 + 3.2 * g ** 1.6).toFixed(4)})`;
       camGates.style.opacity = 1 - clamp((g - 0.72) / 0.28);
-      titleWords.forEach(w => {
-        w.style.transform = `translateY(${(-7 * t).toFixed(2)}vh) scale(${(1 + 0.1 * t).toFixed(4)})`;
-        w.style.opacity = 1 - clamp((t - 0.2) / 0.3);
-      });
-      heroFoot.style.opacity = 1 - clamp(t / 0.22);
-      heroFoot.style.visibility = t > 0.22 ? 'hidden' : '';
-      motto.style.opacity = clamp((t - 0.56) / 0.22);
-      motto.style.transform = `translateY(${(1 - clamp((t - 0.56) / 0.3)) * 50}px)`;
+      hello.style.transform = `translateY(${(-60 * clamp(p / 0.2)).toFixed(1)}px)`;
+      hello.style.opacity = 1 - clamp(p / 0.18);
+      hello.style.visibility = p > 0.18 ? 'hidden' : '';
+      corners.forEach(n => { n.style.opacity = 1 - clamp(p / 0.18); n.style.pointerEvents = p > 0.18 ? 'none' : ''; });
+      motto.style.opacity = clamp((t - 0.5) / 0.22);
+      motto.style.transform = `translateY(${(1 - clamp((t - 0.5) / 0.3)) * 50}px)`;
     };
     let queued = false, lastT = -1;
     const frame = () => {
@@ -402,7 +417,8 @@
         };
         requestAnimationFrame(part);
       }
-      setTimeout(() => evening(true), still ? 0 : 1300);
+      setTimeout(() => root.classList.add('evening'), still ? 0 : 900);
+      if (!still) setTimeout(run, 3900);
       setTimeout(release, still ? 0 : 850);
       setTimeout(() => load.classList.add('done'), still ? 450 : 1800);
     };

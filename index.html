@@ -66,24 +66,28 @@
 <main id="main">
 
 <section class="hero" id="hero" aria-label="Welcome">
-  <!-- One photo of the hotel in layers, so the camera can move through the gates: sky, wheel, title, house, lamps, gates -->
+  <!-- The hotel in layers, so the camera can move through the gates: sky, house, lamps, gates. The film plays over them -->
   <div class="stage" id="stage">
-    <div class="cam" id="camSky" aria-hidden="true"><img class="sky" src="assets/scene-sky-day.webp" alt=""><img class="sky eve" src="assets/scene-sky-night.webp" alt=""><span class="turn"></span></div>
-    <h1 class="giant leaf-word" aria-label="Copper Leaf, Kandy"><span>Leaf</span></h1>
+    <div class="cam" id="camSky" aria-hidden="true"><img class="sky" src="assets/scene-sky-day.webp" alt=""><img class="sky eve" src="assets/scene-sky-night.webp" alt=""></div>
     <div class="cam plate" id="camHouse" role="img" aria-label="The hotel seen through its open gates, with trees on the left and the hills behind">
       <picture><source media="(max-aspect-ratio:4/5)" srcset="assets/scene-day-tall.webp"><img src="assets/scene-day.webp" alt="" draggable="false"></picture><div class="eve"><picture><source media="(max-aspect-ratio:4/5)" srcset="assets/scene-night-tall.webp"><img src="assets/scene-night.webp" alt="" draggable="false"></picture></div>
       <div class="lamps"><i style="left:60.6%;top:23.7%;--s:1;--i:0"></i><i style="left:62.2%;top:26.7%;--s:1;--i:1"></i><i style="left:63.6%;top:29.3%;--s:1;--i:2"></i><i style="left:64.8%;top:31.6%;--s:1;--i:3"></i><i style="left:44.9%;top:63.8%;--s:1.7;--i:4"></i><i style="left:57.1%;top:63.8%;--s:1.7;--i:5"></i><i style="left:49.2%;top:46.2%;--s:1.5;--i:7"></i><i style="left:56.2%;top:44.4%;--s:1.3;--i:8"></i></div>
     </div>
-    <p class="giant copper-word" aria-hidden="true"><span>Copper</span></p>
     <div class="cam plate" id="camGates" aria-hidden="true"><picture><source media="(max-aspect-ratio:4/5)" srcset="assets/scene-gates-day-tall.webp"><img src="assets/scene-gates-day.webp" alt="" draggable="false"></picture><div class="eve"><picture><source media="(max-aspect-ratio:4/5)" srcset="assets/scene-gates-tall.webp"><img src="assets/scene-gates.webp" alt="" draggable="false"></picture></div></div>
+    <!-- The hotel's film. If it can't play, the evening view behind it stays on screen -->
+    <video class="film" id="film" muted autoplay loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
+      <source src="assets/film-phone.mp4" type="video/mp4" media="(max-aspect-ratio:4/5)">
+      <source src="assets/film.mp4" type="video/mp4">
+    </video>
     <div class="shade" aria-hidden="true"></div>
     <p class="motto">From first light<br>to lantern light</p>
-    <div class="hero-foot">
-      <p class="tag">A hotel in the green hills of Kandy, Sri&nbsp;Lanka</p>
+    <div class="hello">
+      <h1>Welcome to Copper Leaf</h1>
+      <p>A hotel in the green hills of Kandy, Sri&nbsp;Lanka</p>
       <a class="btn hero-btn" href="#stay" data-book>Plan your stay</a>
-      <p class="now"><time id="clock"></time> in Kandy</p>
-      <button class="hour" id="hourToggle" type="button">See it by night</button>
     </div>
+    <p class="now"><time id="clock"></time> in Kandy</p>
+    <button class="film-toggle" id="filmToggle" type="button">Pause film</button>
   </div>
 </section>
 
@@ -238,7 +242,6 @@
   </nav>
   <button class="motion" id="motion" type="button">Turn motion off</button>
   <p>© 2026 Copper Leaf Hotel. All rights reserved.</p>
-  <p class="huge" aria-hidden="true"><span>Copper</span> <span>Leaf</span></p>
 </footer>
 
 <div class="ring" id="ring" aria-hidden="true"><span></span></div>

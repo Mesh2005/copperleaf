@@ -15,6 +15,10 @@ These are free stock photos from Pexels (https://www.pexels.com/license/). They 
 | `sample-lake.webp` | Kandy, right, and the menu | Thilina Alagiyawanna | https://www.pexels.com/photo/scenic-view-of-kandy-lake-and-temple-in-sri-lanka-39838956/ |
 | `sample-sunrise.webp`, `sample-sunrise-wide.webp` | Plan your stay, and the leaf transition before it | Thilina Alagiyawanna | https://www.pexels.com/photo/scenic-sunrise-over-kandy-lake-in-sri-lanka-39797656/ |
 
+## The hotel's film
+
+`film.mp4` and `film-phone.mp4` (upright, for phones) play on the first screen. They are cut again from the hotel's own video, which is only 720p: nine of its shots were enlarged and sharpened, and given the same slow camera movement. To swap in a new film, keep the two file names (MP4, H.264).
+
 ## The hotel's own photos
 
 All of these are shown as they were sent, only cropped, except the first screen.
