@@ -94,12 +94,14 @@
 
   // The first screen: evening falls when the page opens, then the hotel's film plays over it
   const film = $('film');
-  let wanted = !still, inView = true;
+  let wanted = !still, inView = true, ready = still;
   const label = () => { $('filmToggle').textContent = film.paused ? 'Play film' : 'Pause film'; };
+  // If the film can't be shown, the evening view stays and the button goes away
+  const noFilm = () => { document.documentElement.classList.remove('playing'); $('filmToggle').hidden = true; };
   const run = () => {
-    if (!wanted || !inView || document.hidden) return;
+    if (!ready || !wanted || !inView || document.hidden) return;
     document.documentElement.classList.add('playing');
-    film.play().catch(label);
+    film.play().catch(e => e.name === 'NotSupportedError' ? noFilm() : label());
   };
   film.removeAttribute('autoplay');
   film.pause();
@@ -107,11 +109,9 @@
   ['playing', 'pause'].forEach(e => film.addEventListener(e, label));
   document.addEventListener('visibilitychange', () => document.hidden ? film.pause() : run());
   // Some browsers hold a film back until the first touch, click or key
-  ['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, () => { if (film.paused && document.documentElement.classList.contains('playing')) run(); }, { passive: true }));
+  ['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, ev => { if (film.paused && ev.target !== $('filmToggle')) run(); }, { passive: true }));
   $('filmToggle').addEventListener('click', () => { wanted = film.paused; wanted ? run() : film.pause(); });
-  new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) { if (document.documentElement.classList.contains('playing')) run(); } else film.pause(); }).observe($('hero'));
-  // If the film can't be shown, the evening view stays and the button goes away
-  const noFilm = () => { document.documentElement.classList.remove('playing'); $('filmToggle').hidden = true; };
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; inView ? run() : film.pause(); }).observe($('hero'));
   film.addEventListener('error', noFilm);
   film.lastElementChild.addEventListener('error', noFilm);
   label();
@@ -270,7 +270,6 @@
     const seen = new IntersectionObserver(reveal, { rootMargin: '0px 0px -14% 0px' });
     // headings behind the leaf wait until it has opened
     const late = new IntersectionObserver(reveal, { rootMargin: '0px 0px -50% 0px' });
-    const last = new IntersectionObserver(reveal);
     release = () => {
       $('hero').classList.add('in');
       document.querySelectorAll('.hero .rise, .hero .lift').forEach(n => n.classList.add('in'));
@@ -418,7 +417,7 @@
         requestAnimationFrame(part);
       }
       setTimeout(() => root.classList.add('evening'), still ? 0 : 900);
-      if (!still) setTimeout(run, 3900);
+      if (!still) setTimeout(() => { ready = true; run(); }, 3900);
       setTimeout(release, still ? 0 : 850);
       setTimeout(() => load.classList.add('done'), still ? 450 : 1800);
     };
