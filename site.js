@@ -92,54 +92,12 @@
   for (const n of [dock, veil]) for (const t of ['wheel', 'touchmove']) n.addEventListener(t, e => e.preventDefault(), { passive: false });
   addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { setMenu(false); menu.focus(); } });
 
-  // Slow connections and small computers get photos instead of the film, and fewer leaves
-  const net = navigator.connection || {};
-  const slow = !!net.saveData || /(^|-)[23]g$/.test(net.effectiveType || '');
-  const small = slow || (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
-
-  // Opening film: a portrait cut for phones, a wide cut for everything else
-  const film = $('film');
-  const toggle = $('filmToggle');
-  const tall = matchMedia('(max-aspect-ratio: 4/5)').matches;
-  $('filmStill').src = tall ? 'assets/hero-poster-mobile.webp' : 'assets/hero-poster.webp';
-  film.poster = tall ? 'assets/hero-poster-mobile.webp' : 'assets/hero-poster.webp';
-  film.defaultPlaybackRate = film.playbackRate = 0.85; // a little slower and calmer
-  if (slow) document.documentElement.classList.add('nofilm');
-  else film.src = tall || small || innerWidth <= 760 ? 'assets/hero-mobile.mp4' : 'assets/hero.mp4';
-  const label = () => { toggle.textContent = film.paused ? 'Play film' : 'Pause film'; };
-  film.addEventListener('play', label);
-  film.addEventListener('pause', label);
-  let wanted = false, inView = true, resets = 0;
-  const run = () => { if (wanted && inView && !document.hidden) film.play().catch(label); };
-  toggle.addEventListener('click', () => {
-    wanted = film.paused;
-    if (wanted) run(); else film.pause();
-  });
-  label();
-  new IntersectionObserver(([e]) => {
-    inView = e.isIntersecting;
-    if (inView) run(); else film.pause();
-  }).observe($('hero'));
-  document.addEventListener('visibilitychange', run);
-
-  // If the film cannot be shown, a photo of the hotel takes its place
-  const giveUp = () => { document.documentElement.classList.add('nofilm'); wanted = false; film.pause(); };
-  film.addEventListener('error', giveUp);
-  // When the computer resets its graphics (after sleep, for example) the film can come back black: start it again
-  const restartFilm = () => {
-    if (++resets > 2) return giveUp();
-    const at = film.currentTime;
-    film.load();
-    film.playbackRate = 0.85;
-    film.addEventListener('loadedmetadata', () => { film.currentTime = at; run(); }, { once: true });
+  // The first screen: evening falls when the page opens, and a button brings the day back
+  const evening = on => {
+    root.classList.toggle('evening', on);
+    $('hourToggle').textContent = on ? 'See it by day' : 'See it by night';
   };
-  let lastAt = 0, stuck = 0;
-  setInterval(() => {
-    if (film.paused || document.hidden || !wanted) { stuck = 0; return; }
-    stuck = film.currentTime === lastAt ? stuck + 1 : 0;
-    lastAt = film.currentTime;
-    if (stuck === 3) { stuck = 0; restartFilm(); }
-  }, 2000);
+  $('hourToggle').addEventListener('click', () => evening(!root.classList.contains('evening')));
 
   // Rooms
   const el = (tag, cls, text) => {
@@ -186,9 +144,6 @@
     $('ask-room').append(new Option(r.name, r.name));
   });
   show(0);
-
-  // Day into night
-  $('hour').addEventListener('input', e => $('dusk').style.setProperty('--x', e.target.value + '%'));
 
   // Enquiry
   const fields = ['ask-in', 'ask-out', 'ask-guests', 'ask-room', 'ask-name', 'ask-note'];
@@ -283,9 +238,9 @@
       n.classList.add(cls);
       n.style.setProperty('--i', [...n.parentNode.children].indexOf(n) % 6);
     });
-    each('.c-main, .d-hall, .d-table', 'open');
+    each('.d-hall, .d-table', 'open');
     document.querySelector('.huge').classList.add('up');
-    each('.head p, .c-text p, .c-small, .room-side > p, .room-list, .roof-text p, .roof-night, .dining p, .d-plate, .kandy p, .kandy li, .tag, .hero-btn', 'lift');
+    each('.c-text p, .c-small, .room-side > p, .room-list, .roof-text p, .roof-night, .dining p, .d-plate, .kandy p, .kandy li, .tag, .hero-btn', 'lift');
     foot.classList.add('wait');
 
     const reveal = (list, seen) => {
@@ -294,7 +249,6 @@
         seen.unobserve(e.target);
         if (e.target === foot) { foot.classList.remove('wait'); foot.classList.add('draw'); }
         else e.target.classList.add('in');
-        if (e.target.id === 'dusk') sweep();
       }
     };
     const seen = new IntersectionObserver(reveal, { rootMargin: '0px 0px -14% 0px' });
@@ -305,30 +259,14 @@
       last.observe(document.querySelector('.huge'));
       $('hero').classList.add('in');
       document.querySelectorAll('.hero .rise, .hero .lift').forEach(n => n.classList.add('in'));
-      document.querySelectorAll('.rise:not(.in), .open, .lift:not(.in), #footMark, #dusk').forEach(n => (n.matches('.pass + section h2') ? late : seen).observe(n));
-    };
-
-    // Night falls across the house once, then the guest takes over
-    const sweep = () => {
-      const hour = $('hour'), start = performance.now() + 500;
-      let held = false;
-      hour.addEventListener('pointerdown', () => { held = true; }, { once: true });
-      hour.addEventListener('keydown', () => { held = true; }, { once: true });
-      const step = now => {
-        if (held) return;
-        const t = Math.min(1, Math.max(0, (now - start) / 2200)), k = 1 - (1 - t) ** 3;
-        hour.value = 4 + 48 * k;
-        $('dusk').style.setProperty('--x', 4 + 48 * k + '%');
-        if (t < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
+      document.querySelectorAll('.rise:not(.in), .open, .lift:not(.in), #footMark').forEach(n => (n.matches('.pass + section h2') ? late : seen).observe(n));
     };
 
     // The rooftop view drifts as the page moves
     const wide = document.querySelector('.wide');
     const hero = $('hero'), floats = [...document.querySelectorAll('.c-small, .d-plate')];
     const clamp = v => Math.min(1, Math.max(0, v));
-    const ring = document.querySelector('.badge .l-ring'), box = $('rooms'), dusk = $('dusk');
+    const ring = document.querySelector('.badge .l-ring'), box = $('rooms');
     const gate = $('gate'), gateIn = gate.firstElementChild, leaf = gate.querySelector('.l-leaf');
     const parts = ['.l-mandala', '.l-ring', '.l-name'].map(q => gate.querySelector(q));
     // Between sections a photo of the next part grows over the screen as a leaf, then opens onto it
@@ -344,29 +282,31 @@
     measure();
     addEventListener('resize', measure);
     addEventListener('load', measure);
-    // The film's leaf shape, drawn as a path so that every browser cuts it cleanly
-    const shape = document.querySelector('.leaf'), veins = document.querySelector('.veins');
-    let cut = null;
-    const measureLeaf = () => {
-      const a = shape.getBoundingClientRect(), b = veins.getBoundingClientRect(), css = getComputedStyle(veins);
-      const [rx, ry = rx] = css.borderTopRightRadius.split(' ').map(parseFloat);
-      cut = { W: a.width, H: a.height, l: b.left - a.left, t: b.top - a.top, r: a.right - b.right, b: a.bottom - b.bottom, rx: Math.min(rx, b.width), ry: Math.min(ry, b.height) };
+    // The first screen in layers. Each one grows at its own speed, so scrolling walks through the gates
+    const camSky = $('camSky'), camHouse = $('camHouse'), camGates = $('camGates');
+    const titleWords = document.querySelectorAll('.giant'), motto = document.querySelector('.motto'), heroFoot = document.querySelector('.hero-foot');
+    const walkIn = t => {
+      camSky.style.transform = `scale(${1 + 0.1 * t})`;
+      camHouse.style.transform = `scale(${(1 + 0.62 * t).toFixed(4)})`;
+      const g = Math.min(1, t * 1.5);
+      camGates.style.transform = `scale(${(1 + 3.2 * g ** 1.6).toFixed(4)})`;
+      camGates.style.opacity = 1 - clamp((g - 0.72) / 0.28);
+      titleWords.forEach(w => {
+        w.style.transform = `translateY(${(-7 * t).toFixed(2)}vh) scale(${(1 + 0.1 * t).toFixed(4)})`;
+        w.style.opacity = 1 - clamp((t - 0.2) / 0.3);
+      });
+      heroFoot.style.opacity = 1 - clamp(t / 0.22);
+      heroFoot.style.visibility = t > 0.22 ? 'hidden' : '';
+      motto.style.opacity = clamp((t - 0.56) / 0.22);
+      motto.style.transform = `translateY(${(1 - clamp((t - 0.56) / 0.3)) * 50}px)`;
     };
-    measureLeaf();
-    addEventListener('resize', measureLeaf);
-    const cutLeaf = q => {
-      if (q <= 0) { shape.style.clipPath = 'none'; return; }
-      const x0 = cut.l * q, y0 = cut.t * q, x1 = cut.W - cut.r * q, y1 = cut.H - cut.b * q, rx = cut.rx * q, ry = cut.ry * q;
-      shape.style.clipPath = `path("M${x0} ${y0}H${x1 - rx}A${rx} ${ry} 0 0 1 ${x1} ${y0 + ry}V${y1}H${x0 + rx}A${rx} ${ry} 0 0 1 ${x0} ${y1 - ry}Z")`;
-    };
-    let queued = false;
+    let queued = false, lastT = -1;
     const frame = () => {
       queued = false;
       const room = hero.offsetHeight - innerHeight;
       const t = Math.min(1, Math.max(0, scrollY / (room * 0.82)));
       const eased = t * t * (3 - 2 * t);
-      hero.style.setProperty('--t', eased.toFixed(4));
-      cutLeaf(1 - eased);
+      if (eased !== lastT) walkIn(lastT = eased);
       const page = document.documentElement;
       ring.style.setProperty('--a', 360 * scrollY / Math.max(1, page.scrollHeight - innerHeight) + 'deg');
 
@@ -398,9 +338,6 @@
       gateIn.style.setProperty('--o', 1 - away);
       leaf.style.setProperty('--p', 114 * part(0.08, 0.4) + '%');
       parts.forEach((n, i) => n.style.setProperty('--a', 360 * part(0.18 + i * 0.1, 0.42 + i * 0.1) + 'deg'));
-
-      const d = dusk.getBoundingClientRect();
-      dusk.style.setProperty('--k', (1 - clamp((innerHeight - d.top) / (innerHeight * 0.8))).toFixed(4));
 
       floats.forEach(n => {
         const r = n.parentNode.getBoundingClientRect();
@@ -444,75 +381,6 @@
     requestAnimationFrame(tick);
   }
 
-  // Copper leaves drifting down the first screen
-  if (!still) {
-    const cv = $('fall'), g = cv.getContext('2d'), hero = $('hero');
-    let W = 0, H = 0, dpr = 1, live = true;
-    const size = () => {
-      if (cv.clientWidth === W && cv.clientHeight === H) return;
-      dpr = Math.min(devicePixelRatio || 1, 1.5);
-      W = cv.clientWidth; H = cv.clientHeight;
-      cv.width = W * dpr; cv.height = H * dpr;
-    };
-    size();
-    addEventListener('resize', size);
-    cv.addEventListener('contextrestored', () => { W = 0; size(); setTimeout(restartFilm, 300); });
-    const rnd = (a, b) => a + Math.random() * (b - a);
-    const leaves = Array.from({ length: small ? 6 : innerWidth < 760 ? 10 : 22 }, () => {
-      const z = rnd(0.35, 1);
-      return { x: Math.random(), y: rnd(-0.1, 1.1), z, r: 9 + 22 * z * z, a: rnd(0, 6.3), s: rnd(-0.35, 0.35), t: rnd(0, 6.3), v: rnd(0.022, 0.05) * z };
-    });
-    const draw = (l, time) => {
-      const flip = Math.cos(time * 0.9 + l.t), r = l.r;
-      g.save();
-      g.translate(l.x * W + Math.sin(time * 0.6 + l.t) * 34 * l.z, l.y * H);
-      g.rotate(l.a + time * l.s);
-      g.scale(0.25 + 0.75 * Math.abs(flip), 1);
-      g.globalAlpha = 0.25 + 0.6 * l.z;
-      const fill = g.createLinearGradient(-r, -r, r, r);
-      fill.addColorStop(0, flip > 0 ? '#f0b27c' : '#c67a41');
-      fill.addColorStop(1, flip > 0 ? '#b56a35' : '#7d421d');
-      g.fillStyle = fill;
-      g.beginPath();
-      g.moveTo(-r, -r);
-      g.bezierCurveTo(r * 0.5, -r, r, -r * 0.5, r, r);
-      g.bezierCurveTo(-r * 0.5, r, -r, r * 0.5, -r, -r);
-      g.fill();
-      g.strokeStyle = 'rgba(4,20,22,.45)';
-      g.lineWidth = Math.max(0.6, r / 22);
-      g.beginPath();
-      g.moveTo(-r, -r);
-      g.lineTo(r * 1.25, r * 1.25);
-      for (const k of [-0.5, -0.1, 0.3]) {
-        g.moveTo(k * r, k * r); g.lineTo((k + 0.42) * r, (k - 0.12) * r);
-        g.moveTo(k * r, k * r); g.lineTo((k - 0.12) * r, (k + 0.42) * r);
-      }
-      g.stroke();
-      g.restore();
-    };
-    let last = 0;
-    const loop = now => {
-      if (live) requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.clearRect(0, 0, cv.width, cv.height);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      for (const l of leaves) {
-        l.y += l.v * dt * 1.6;
-        l.x += 0.008 * dt * l.z;
-        if (l.y > 1.12) { l.y = -0.12; l.x = Math.random(); }
-        draw(l, now / 1000);
-      }
-    };
-    requestAnimationFrame(loop);
-    new IntersectionObserver(([e]) => {
-      const was = live;
-      live = e.isIntersecting;
-      if (live && !was) requestAnimationFrame(loop);
-    }).observe(hero);
-  }
-
   // Opening screen: the logo draws itself on every visit while the first pictures load
   {
     const root = document.documentElement, load = $('load'), mark = $('loadMark');
@@ -534,7 +402,7 @@
         };
         requestAnimationFrame(part);
       }
-      if (!still && !slow) { wanted = true; run(); }
+      setTimeout(() => evening(true), still ? 0 : 1300);
       setTimeout(release, still ? 0 : 850);
       setTimeout(() => load.classList.add('done'), still ? 450 : 1800);
     };
@@ -543,7 +411,7 @@
     const first = [...mark.querySelectorAll('img')].map(i => i.src);
     if (!still) mark.classList.add('wait');
     const shown = n => n.complete ? Promise.resolve() : new Promise(r => { n.onload = n.onerror = r; });
-    const jobs = [film.poster, 'assets/mandala.webp'].map(got).concat(shown(document.querySelector('.c-main')), shown(photos[0]));
+    const jobs = [got('assets/mandala.webp'), ...[...document.querySelectorAll('.stage img')].map(shown)];
     jobs.push(document.fonts.ready, Promise.all(first.map(got)));
     let ready = 0;
     jobs.forEach(j => j.then(() => { $('loadBar').style.transform = `scaleX(${++ready / jobs.length})`; }));
@@ -603,7 +471,7 @@
     b.replaceChildren(roll);
   });
   if (!still && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.top .btn, .menu, .hero-btn, .film-toggle').forEach(b => {
+    document.querySelectorAll('.top .btn, .menu, .hero-btn').forEach(b => {
       b.addEventListener('pointermove', e => {
         const r = b.getBoundingClientRect();
         b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.16}px,${(e.clientY - r.top - r.height / 2) * 0.26}px)`;
@@ -626,8 +494,8 @@
       if (e.pointerType !== 'mouse') return;
       if (!ringEl.classList.contains('on')) { at.x = e.clientX; at.y = e.clientY; ringEl.classList.add('on'); }
       at.tx = e.clientX; at.ty = e.clientY;
-      const on = e.target.closest?.('[data-big], .dusk, a, button, input, select, textarea, label, dialog');
-      const say = on?.matches('[data-big]') ? 'Open' : on?.matches('.dusk') || on?.id === 'hour' ? 'Drag' : '';
+      const on = e.target.closest?.('[data-big], a, button, input, select, textarea, label, dialog');
+      const say = on?.matches('[data-big]') ? 'Open' : '';
       ringEl.classList.toggle('says', !!say);
       ringEl.classList.toggle('hide', !!on && !say);
       if (say) word.textContent = say;
